@@ -3,7 +3,7 @@ requires = ["hatchling>=1.25"]
 build-backend = "hatchling.build"
 
 [project]
-name = "bom"
+name = "bom_cost_audit"
 version = "0.1.0"
 description = "BOM 核价：制造业成本工程"
 readme = "README.md"
@@ -26,10 +26,10 @@ dev = [
 ]
 
 [project.scripts]
-bom = "bom.iface.cli:app"
+bom_cost_audit = "bom_cost_audit.iface.cli:app"
 
 [tool.hatch.build.targets.wheel]
-packages = ["bom"]
+packages = ["bom_cost_audit"]
 
 [tool.ruff]
 line-length = 100
@@ -39,4 +39,4 @@ target-version = "py310"
 select = ["E", "F", "I", "UP", "B"]
 
 [tool.ruff.lint.isort]
-known-first-party = ["bom"]
+known-first-party = ["bom_cost_audit"]

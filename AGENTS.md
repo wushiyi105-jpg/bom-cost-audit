@@ -1,6 +1,6 @@
 # AGENTS.md
 
-本仓属于 `next40-20261210`，任务 ID `next40-29-bom-20261210`。
+本仓属于 `next40-20261210`，任务 ID `next40-29-bom-cost-audit-20261210`。
 
 ## 必读
 
@@ -10,8 +10,8 @@
 
 ## 工程入口
 
-- CLI：`python -m bom intake --input examples/bom-case.json`
-- Web：`uvicorn bom.iface.web:app`
+- CLI：`python -m bom_cost_audit intake --input examples/bom-cost-audit-case.json`
+- Web：`uvicorn bom_cost_audit.iface.web:app`
 - 测试：`pytest -q`
 - 静态检查：`ruff check .`
 

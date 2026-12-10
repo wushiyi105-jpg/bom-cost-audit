@@ -20,8 +20,8 @@ The model performs semantic judgement, evidence selection, attribution, routing,
 python -m venv .venv
 . .venv/bin/activate
 pip install -e ".[dev]"
-python -m bom intake --input examples/bom-case.json --out draft.json
-uvicorn bom.iface.web:app --reload
+python -m bom_cost_audit intake --input examples/bom-cost-audit-case.json --out draft.json
+uvicorn bom_cost_audit.iface.web:app --reload
 ```
 
 ## Author

@@ -1,4 +1,4 @@
-"""Typer command line for bom."""
+"""Typer command line for bom_cost_audit."""
 from __future__ import annotations
 
 import json
@@ -8,8 +8,8 @@ from typing import Annotated
 import typer
 from rich.console import Console
 
-from bom import __version__
-from bom.domain.engine import CaseValidationError, build_draft, load_case
+from bom_cost_audit import __version__
+from bom_cost_audit.domain.engine import CaseValidationError, build_draft, load_case
 
 app = typer.Typer(help="BOM 核价：制造业成本工程")
 console = Console()
@@ -36,8 +36,8 @@ def intake(
 @app.command()
 def doctor() -> None:
     """Report package and sample availability."""
-    sample = Path(__file__).resolve().parents[2] / "examples" / "bom-case.json"
-    console.print(f"package=bom version={__version__}")
+    sample = Path(__file__).resolve().parents[2] / "examples" / "bom-cost-audit-case.json"
+    console.print(f"package=bom_cost_audit version={__version__}")
     console.print(f"sample={'ok' if sample.exists() else 'missing'} path={sample}")
     if not sample.exists():
         raise typer.Exit(1)
