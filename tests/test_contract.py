@@ -1,4 +1,4 @@
-"""Stage-A contract tests for bom_cost_audit."""
+"""Stage-B contract tests for bom_cost_audit."""
 from __future__ import annotations
 
 import json
@@ -27,6 +27,7 @@ def test_sample_is_synthetic_and_complete() -> None:
     assert case["case_id"] == "bom-cost-audit-synthetic-001"
     assert case["facts"]["synthetic"] is True
     assert case["sources"]
+    assert len(case["facts"]["nodes"]) == 10
 
 
 def test_draft_is_model_pending_and_keeps_source_refs() -> None:
@@ -66,3 +67,9 @@ def test_web_intake_rejects_empty_sources() -> None:
     response = client.post("/intake", json=case)
     assert response.status_code == 422
     assert "sources" in response.json()["detail"]
+
+
+def test_package_exposes_version() -> None:
+    from bom_cost_audit import __version__
+
+    assert __version__ == "0.2.0"

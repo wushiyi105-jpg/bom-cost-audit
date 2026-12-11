@@ -4,7 +4,10 @@
 
 ## 当前阶段
 
-阶段 A：原创骨架已建立。运行时模型核心路径尚未实现，正式结果不得由规则假装完成。当前 CLI/Web 只提供输入校验、硬事实摘要与 `model_pending` 草稿壳，后续阶段 B 才补齐真实模型调用、确认保存和导出。
+阶段 B：多层 BOM 成本卷积 + 运行时模型取舍 + 20 项门禁已实现。
+程序按「物料 × 单价 ×（1+损耗）＋工时 × 费率」逐层卷积出标准成本，与报价/结算数据比对出
+每个节点的差异，并把差异分解为价差、量差、损耗差、工时差、费率差五类；
+运行时模型负责从候选差异节点里挑出需追查的物料工序，并写清依据与动作。
 
 ## 核心模型任务
 
@@ -12,11 +15,14 @@
 
 正式产物：BOM差异追溯单
 
-模型负责语义判断、证据选择、归因、分办或生成内容；金额、比率、阈值、资格等硬条件由程序先算，模型不得改写。无模型、超时、非法输出或未知引用时保留输入和失败状态，不伪造成功。
+模型负责取舍、归因与文案；单价、用量、损耗率、工时、费率、差异金额、占比、阈值判定与
+等级全部由程序先算，模型不得改写。无模型、超时、非法输出或未知引用时显式失败并保留输入，
+不伪造成功。
 
 ## 硬事实与来源
 
-物料/工时/损耗 逐层卷积算成本。样例为合成数据，只用于契约测试，不代表实时数据库；正式使用须标注地区、生效日期、版本和来源。
+物料/工时/损耗 逐层卷积算成本。样例为合成数据，只用于门禁与合成 HTTP 验证，
+不代表真实 BOM 或实时价格；正式使用须标注 BOM 版本、价格版本、币种与生效日期。
 
 ## 快速开始
 
@@ -24,35 +30,52 @@
 python -m venv .venv
 . .venv/bin/activate        # Windows: .venv\Scripts\activate
 pip install -e ".[dev]"
-python -m bom_cost_audit intake --input examples/bom-cost-audit-case.json --out draft.json
+export BOM_COST_AUDIT_MODEL_BASE_URL=http://127.0.0.1:8000/v1
+export BOM_COST_AUDIT_MODEL_API_KEY=synthetic-key
+export BOM_COST_AUDIT_MODEL_NAME=synthetic-model
+bom_cost_audit run --input examples/bom-cost-audit-case.json
 uvicorn bom_cost_audit.iface.web:app --reload
 ```
 
-- CLI 独立读取 JSON 输入，写出 `model_pending` 草稿，并对缺失字段返回退出码 2。
-- Web 提供 `GET /`、`POST /intake` 与 `GET /healthz`，返回同一领域草稿结构。
-- `python -m bom_cost_audit doctor` 检查包版本和样例可读性。
+- CLI 8 命令：`intake`、`run`、`show`、`export`、`revise`、`confirm`、`history`、`doctor`。
+- Web 11 端点：`/`、`/intake`、`POST /reports`、`GET /reports`、`/reports/{id}`、
+  `/reports/{id}/page`、`/reports/{id}/sheet`、`/reports/{id}/edits`、
+  `/reports/{id}/confirm`、`/sample`、`/healthz`。
+- 结果落 SQLite（默认 `build/bom-cost-audit.sqlite3`，表 `sheets`），确认后不可改稿。
+
+## 计算口径
+
+- 采购件成本 = 用量 × 单价 ×（1 + 损耗）。
+- 装配件成本 = 子件成本合计 + 工时 ÷ 60 × 费率。
+- 差异按「先价后量再损耗」顺序分解，父件差异 = 子件差异 + 自身工时差异，全树可加。
+- 阈值：价差 12% / 5%，量差 8% / 4%，损耗 2.5 / 1 个百分点，工时 18% / 8%，
+  费率 9% / 4%（前者阻断、后者提醒）。
+- 等级：差异率 ≤3% 且零阻断且毛利达标为 A；≤8% 且阻断 ≤2 为 B；其余 C（暂停定价）。
 
 ## 输入样例
 
-`examples/bom-cost-audit-case.json` 为合成契约样例，结构包含 `case_id`、`title`、`context`、`facts`、`sources`。请勿把它当作真实业务记录。
+`examples/bom-cost-audit-case.json` 为合成样例：10 个节点、8 个采购件、2 道装配工序，
+标准成本 225.88 元、报价成本 245.25 元、差异 19.37 元（8.6%），3 条阻断项。
+样例刻意做成「差异最大的节点在二级子件」，让程序必须逐层卷积才能归因。
 
 ## 目录
 
 ```text
 bom_cost_audit/
-  domain/       输入校验与草稿壳
+  domain/       卷积、差异分解、门禁、渲染、SQLite 与编排
   iface/        Typer CLI / FastAPI Web
-  templates/    Web 首页
+  templates/    首页与追溯单页
 examples/       合成输入
+scripts/        合成 HTTP 证据脚本
 docs/           商用标准、AI 能力边界、构建状态
-tests/          契约测试
+tests/          契约、事实、模型、门禁与流程测试
 ```
 
 ## 开发边界
 
 - Python 3.10+；依赖用途与运行/开发区分见 `pyproject.toml`。
 - 不在仓库内提交真实 Key；`.env.example` 仅列变量名。
-- 阶段 B 起用合成 OpenAI 兼容 HTTP 端点跑通真实模型路径，真实模型效果另行记录。
+- 合成 OpenAI 兼容 HTTP 端点跑通真实模型路径；真实模型效果另行记录。
 - 商用标准全文见 `docs/PRODUCT_STANDARD.md`，能力边界见 `docs/AI_CAPABILITIES.md`。
 
 ## 作者

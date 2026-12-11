@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ row['report_id'] }} · BOM差异追溯单</title>
+  <style>
+    body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+           background: #f5f7fb; color: #172033; }
+    main { max-width: 980px; margin: 0 auto; padding: 36px 20px 64px; }
+    .card { background: #fff; border: 1px solid #dbe2ef; border-radius: 16px;
+            padding: 24px; margin-bottom: 18px; box-shadow: 0 10px 28px rgba(24, 39, 75, .06); }
+    h1 { margin: 10px 0 6px; font-size: 26px; }
+    h2 { margin: 0 0 12px; font-size: 17px; }
+    p { line-height: 1.7; color: #46536a; }
+    code { background: #f2f4f8; padding: 2px 6px; border-radius: 6px; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { text-align: left; padding: 7px 9px; border-bottom: 1px solid #eef2f9; }
+    th { color: #6b7891; font-weight: 600; }
+    .kpi { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+    .kpi div { background: #f8faff; border: 1px solid #e3eaf7; border-radius: 12px; padding: 12px; }
+    .kpi strong { display: block; font-size: 20px; margin-top: 4px; }
+    .kpi span { font-size: 12px; color: #6b7891; }
+    pre { background: #0f172a; color: #e2e8f0; padding: 16px; border-radius: 12px;
+          overflow-x: auto; font-size: 12px; line-height: 1.6; }
+    .tag { display: inline-block; background: #eef4ff; color: #2456b6; border-radius: 999px;
+           padding: 5px 11px; font-size: 12px; }
+  </style>
+</head>
+<body>
+<main>
+  {% set facts = row['facts'] %}
+  {% set anchors = facts['anchors'] %}
+  <section class="card">
+    <span class="tag">{{ row['status'] }} · v{{ row['version'] }}</span>
+    <h1>BOM差异追溯单 · {{ facts['cost_object']['product_name'] }}</h1>
+    <p>报告编号 <code>{{ row['report_id'] }}</code>，案例 <code>{{ row['case_id'] }}</code>，
+      BOM 版本 {{ facts['cost_object']['bom_version'] }}，价格版本 {{ facts['cost_object']['price_version'] }}。</p>
+    <div class="kpi">
+      <div><span>标准成本</span><strong>{{ anchors['std_cost_text'] }}</strong></div>
+      <div><span>报价成本</span><strong>{{ anchors['actual_cost_text'] }}</strong></div>
+      <div><span>差异</span><strong>{{ anchors['variance_text'] }}</strong></div>
+      <div><span>差异率</span><strong>{{ anchors['rate_text'] }}</strong></div>
+      <div><span>阻断</span><strong>{{ anchors['blocking_text'] }}</strong></div>
+      <div><span>等级</span><strong>{{ facts['level'] }}</strong></div>
+    </div>
+    <p>结论：{{ facts['verdict'] }}。报价毛利 {{ anchors['margin_text'] }}，目标 {{ anchors['target_margin_text'] }}。</p>
+    <p><a href="/reports/{{ row['report_id'] }}/sheet">查看/下载 Markdown 追溯单</a></p>
+  </section>
+
+  <section class="card">
+    <h2>差异构成</h2>
+    <table>
+      <thead><tr><th>类别</th><th>金额</th><th>占比</th></tr></thead>
+      <tbody>
+        {% for part in facts['composition'] %}
+        <tr><td>{{ part['label'] }}</td><td>{{ part['amount_text'] }}</td><td>{{ part['share_text'] }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </section>
+
+  <section class="card">
+    <h2>追查计划（{{ row['payload']['findings'] | length }} 项）</h2>
+    <table>
+      <thead><tr><th>条目</th><th>节点</th><th>依据</th><th>动作</th></tr></thead>
+      <tbody>
+        {% for finding in row['payload']['findings'] %}
+        <tr>
+          <td>{{ finding['item_id'] }}</td>
+          <td>{{ finding['reason_code'] }}</td>
+          <td>{{ finding['attribution'] }}</td>
+          <td>{{ finding['action'] }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </section>
+
+  <section class="card">
+    <h2>门禁</h2>
+    <p>门禁 {{ row['marks']['checks_count'] }} 项，未通过
+      {{ row['marks']['failed'] | length }} 项；模型请求 {{ row['facts']['counts']['nodes'] }} 个节点参与卷积。</p>
+  </section>
+
+  <section class="card">
+    <h2>追溯单原文</h2>
+    <pre>{{ row['markdown'] }}</pre>
+  </section>
+</main>
+</body>
+</html>

@@ -15,18 +15,183 @@ jobs:
       matrix:
         python-version: ["3.10", "3.12"]
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python-version }}
+
       - name: Install
         run: |
           python -m pip install --upgrade pip
           pip install -e ".[dev]"
+
       - name: Lint
         run: ruff check .
+
+      - name: Compile
+        run: python -m compileall -q bom_cost_audit tests scripts
+
       - name: Test
         run: pytest -q --junitxml=junit.xml
+
+      - name: Synthetic evidence
+        run: |
+          mkdir -p build
+          BOM_COST_AUDIT_SYNTHETIC_EVIDENCE=build/synthetic-http-evidence.json \
+            python scripts/synthetic_evidence.py
+
+      - name: Verify facts
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          from bom_cost_audit.domain.facts import build_facts
+
+          case = json.loads(Path("examples/bom-cost-audit-case.json").read_text("utf-8"))
+          facts = build_facts(case)
+          counts = facts["counts"]
+          assert counts["nodes"] == 10, counts
+          assert counts["purchased"] == 8, counts
+          assert counts["assembly"] == 2, counts
+          assert counts["items"] == 8, counts
+          assert counts["blocking"] == 3, counts
+          assert counts["watch"] == 5, counts
+          assert counts["parts"] == 5, counts
+          assert facts["item_ids"] == [
+              "PR-01", "TM-01", "SC-01", "PR-02", "TM-02", "PR-03", "PR-04", "PR-05"
+          ], facts["item_ids"]
+          assert facts["blocking_ids"] == ["PR-01", "TM-01", "SC-01"]
+          assert facts["anchors"]["std_cost_text"] == "225.88 元"
+          assert facts["anchors"]["actual_cost_text"] == "245.25 元"
+          assert facts["anchors"]["variance_text"] == "19.37 元"
+          assert facts["anchors"]["rate_text"] == "8.6%"
+          assert facts["level"] == "C"
+          assert facts["verdict"] == "暂停定价，先完成成本追溯"
+          print("facts ok", counts)
+          PY
+
+      - name: Verify determinism
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          from bom_cost_audit.domain.engine import canonical_digest
+          from bom_cost_audit.domain.facts import build_facts
+
+          case = json.loads(Path("examples/bom-cost-audit-case.json").read_text("utf-8"))
+          first = build_facts(case)
+          second = build_facts(case)
+          assert canonical_digest(case) == canonical_digest(case)
+          assert first["totals"] == second["totals"]
+          assert first["item_ids"] == second["item_ids"]
+          assert first["composition"] == second["composition"]
+          owned = sum(node["own_variance"] for node in first["tree"])
+          assert abs(owned - first["totals"]["variance"]) < 0.01
+          print("determinism ok", first["anchors"]["variance_text"])
+          PY
+
+      - name: Verify gates
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          from bom_cost_audit.domain.facts import build_facts
+          from bom_cost_audit.domain.gate import check_output
+          from tests.fixture_model import valid_output
+
+          case = json.loads(Path("examples/bom-cost-audit-case.json").read_text("utf-8"))
+          facts = build_facts(case)
+          gate = check_output(valid_output(facts), facts)
+          assert gate["passed"] is True, gate["messages"]
+          assert gate["checks_count"] == 20, gate["checks_count"]
+          assert gate["failed"] == []
+          print("gates ok", gate["checks_count"])
+          PY
+
+      - name: Verify sheet structure
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          from bom_cost_audit.domain.engine import assemble
+          from bom_cost_audit.domain.facts import build_facts
+          from bom_cost_audit.domain.gate import check_output
+          from tests.fixture_model import valid_output
+
+          case = json.loads(Path("examples/bom-cost-audit-case.json").read_text("utf-8"))
+          facts = build_facts(case)
+          output = valid_output(facts)
+          gate = check_output(output, facts)
+          record = assemble(case, facts, output, gate)
+          sheet = record["markdown"]
+          headings = [
+              "## 1. 复核结论",
+              "## 2. 成本对象与口径",
+              "## 3. 成本树逐层卷积",
+              "## 4. 差异构成",
+              "## 5. 差异清单",
+              "## 6. 追查计划",
+              "## 7. 风险提示与门禁",
+              "## 8. 来源与摘要",
+          ]
+          for heading in headings:
+              assert heading in sheet, heading
+          assert record["report_id"].startswith("BC-")
+          assert len(sheet.encode("utf-8")) > 3000
+          Path("build/bom-cost-audit-sheet.md").write_text(sheet, encoding="utf-8")
+          print("sheet ok", len(sheet.encode("utf-8")), record["report_id"])
+          PY
+
+      - name: Verify trace plan
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          from bom_cost_audit.domain.facts import build_facts
+          from tests.fixture_model import select_items, valid_output
+
+          case = json.loads(Path("examples/bom-cost-audit-case.json").read_text("utf-8"))
+          facts = build_facts(case)
+          selected = select_items(facts)
+          assert [item["item_id"] for item in selected] == [
+              "PR-01", "TM-01", "SC-01", "PR-02", "TM-02"
+          ], [item["item_id"] for item in selected]
+          assert all(item["blocking"] for item in selected[:3])
+          output = valid_output(facts)
+          assert output["findings"][0]["item_id"] == "PR-01"
+          composition = output["composition"]
+          assert composition[0]["amount_text"] == "10.50 元"
+          assert composition[3]["amount_text"] == "5.08 元"
+          print("trace plan ok", [item["item_id"] for item in selected])
+          PY
+
+      - name: Verify evidence
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          payload = json.loads(Path("build/synthetic-http-evidence.json").read_text("utf-8"))
+          assert payload["gate_passed"] is True
+          assert payload["gate_checks"] == 20
+          assert payload["gate_failed"] == []
+          assert payload["http_requests"] == 1
+          assert payload["findings"] == 5
+          assert payload["composition"] == 5
+          assert payload["report_id"].startswith("BC-")
+          assert payload["sheet_bytes"] > 3000
+          assert payload["level"] == "C"
+          assert payload["product_id"] == "SYN-ASM-100"
+          assert payload["selected_ids"] == [
+              "PR-01", "TM-01", "SC-01", "PR-02", "TM-02"
+          ]
+          assert abs(payload["std_cost"] - 225.881) < 0.001
+          print("evidence ok", payload["report_id"], payload["sheet_bytes"])
+          PY
+
       - name: Upload JUnit
         if: always()
         uses: actions/upload-artifact@v4
@@ -34,3 +199,34 @@ jobs:
           name: junit-${{ matrix.python-version }}
           path: junit.xml
           if-no-files-found: warn
+
+      - name: Upload evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: synthetic-evidence-${{ matrix.python-version }}
+          path: build/synthetic-http-evidence.json
+          if-no-files-found: warn
+
+      - name: Write summary
+        if: always()
+        run: |
+          {
+            echo "### bom-cost-audit"
+            echo "- python: ${{ matrix.python-version }}"
+            echo "- gates: 20"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Show evidence
+        run: cat build/synthetic-http-evidence.json
+
+      - name: Show sheet head
+        run: head -n 12 build/bom-cost-audit-sheet.md
+
+      - name: Upload sheet
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sheet-${{ matrix.python-version }}
+          path: build/bom-cost-audit-sheet.md
+          if-no-files-found: ignore

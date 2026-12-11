@@ -1,35 +1,180 @@
 {
   "case_id": "bom-cost-audit-synthetic-001",
-  "title": "BOM 核价",
-  "context": "合成输入，仅用于建仓与契约测试；正式任务须替换为真实授权数据并标注来源版本。",
+  "title": "BOM 核价 · 电动推杆总成",
+  "context": "合成输入，仅用于建仓与 20 项门禁验证；正式任务须替换为真实授权 BOM 与价格数据并标注版本。",
   "facts": {
     "synthetic": true,
-    "scenario": "合成样例：BOM 核价；仅用于建仓与契约测试，不代表真实业务记录",
-    "bom_lines": [
+    "as_of": "2026-12-10",
+    "cost_object": {
+      "product_id": "SYN-ASM-100",
+      "product_name": "电动推杆总成（合成）",
+      "bom_version": "BOM-2026.11-A",
+      "price_version": "PRICE-2026.12",
+      "currency": "CNY",
+      "batch_qty": 200,
+      "quoted_price": 268.0
+    },
+    "policy": {
+      "target_margin": 0.18
+    },
+    "nodes": [
       {
-        "part": "SYN-PART-001",
+        "node_id": "ND-100",
+        "part_id": "SYN-ASM-100",
+        "name": "电动推杆总成",
+        "level": 0,
+        "parent_id": null,
+        "kind": "assembly",
+        "process": "总装",
+        "std_qty": 1,
+        "qty": 1,
+        "std_minutes": 18,
+        "actual_minutes": 21.5,
+        "std_rate": 62,
+        "actual_rate": 66
+      },
+      {
+        "node_id": "ND-210",
+        "part_id": "SYN-SUB-210",
+        "name": "传动组件",
+        "level": 1,
+        "parent_id": "ND-100",
+        "kind": "assembly",
+        "process": "机加工",
+        "std_qty": 1,
+        "qty": 1,
+        "std_minutes": 12,
+        "actual_minutes": 13.6,
+        "std_rate": 55,
+        "actual_rate": 58
+      },
+      {
+        "node_id": "ND-301",
+        "part_id": "SYN-PART-301",
+        "name": "丝杆",
+        "level": 2,
+        "parent_id": "ND-210",
+        "kind": "purchased",
+        "process": "外协车削",
+        "supplier": "合成精工",
+        "std_qty": 1,
+        "qty": 1,
+        "std_price": 42,
+        "quote_price": 49.5,
+        "std_scrap": 0.01,
+        "scrap": 0.01
+      },
+      {
+        "node_id": "ND-302",
+        "part_id": "SYN-PART-302",
+        "name": "铜螺母",
+        "level": 2,
+        "parent_id": "ND-210",
+        "kind": "purchased",
+        "process": "外协车削",
+        "supplier": "合成五金",
+        "std_qty": 1,
+        "qty": 1.05,
+        "std_price": 18.5,
+        "quote_price": 18.5,
+        "std_scrap": 0.03,
+        "scrap": 0.06
+      },
+      {
+        "node_id": "ND-220",
+        "part_id": "SYN-SUB-220",
+        "name": "电机组件",
+        "level": 1,
+        "parent_id": "ND-100",
+        "kind": "purchased",
+        "process": "整件采购",
+        "supplier": "合成电机",
+        "std_qty": 1,
+        "qty": 1,
+        "std_price": 96,
+        "quote_price": 96,
+        "std_scrap": 0,
+        "scrap": 0
+      },
+      {
+        "node_id": "ND-230",
+        "part_id": "SYN-PART-230",
+        "name": "外壳",
+        "level": 1,
+        "parent_id": "ND-100",
+        "kind": "purchased",
+        "process": "钣金冲压",
+        "supplier": "合成钣金",
+        "std_qty": 1,
+        "qty": 1,
+        "std_price": 24,
+        "quote_price": 25.8,
+        "std_scrap": 0.01,
+        "scrap": 0.01
+      },
+      {
+        "node_id": "ND-240",
+        "part_id": "SYN-PART-240",
+        "name": "密封圈",
+        "level": 1,
+        "parent_id": "ND-100",
+        "kind": "purchased",
+        "process": "橡塑成型",
+        "supplier": "合成橡塑",
+        "std_qty": 2,
         "qty": 2,
-        "unit_cost": 18.5
-      }
-    ],
-    "supplier_records": [
+        "std_price": 1.2,
+        "quote_price": 1.32,
+        "std_scrap": 0.05,
+        "scrap": 0.07
+      },
       {
-        "supplier": "合成供应商",
-        "score": 82
-      }
-    ],
-    "spc": [
+        "node_id": "ND-250",
+        "part_id": "SYN-PART-250",
+        "name": "紧固件包",
+        "level": 1,
+        "parent_id": "ND-100",
+        "kind": "purchased",
+        "process": "标准件采购",
+        "supplier": "合成标准件",
+        "std_qty": 1,
+        "qty": 1,
+        "std_price": 3.6,
+        "quote_price": 3.6,
+        "std_scrap": 0.02,
+        "scrap": 0.02
+      },
       {
-        "sample": 1,
-        "value": 10.2,
-        "limit": 11.0
-      }
-    ],
-    "inventory": [
+        "node_id": "ND-260",
+        "part_id": "SYN-PART-260",
+        "name": "导线束",
+        "level": 1,
+        "parent_id": "ND-100",
+        "kind": "purchased",
+        "process": "线束加工",
+        "supplier": "合成线束",
+        "std_qty": 1,
+        "qty": 1,
+        "std_price": 7.4,
+        "quote_price": 8.2,
+        "std_scrap": 0.01,
+        "scrap": 0.02
+      },
       {
-        "sku": "SYN-SKU-002",
-        "age_days": 190,
-        "qty": 40
+        "node_id": "ND-270",
+        "part_id": "SYN-PART-270",
+        "name": "标签铭牌",
+        "level": 1,
+        "parent_id": "ND-100",
+        "kind": "purchased",
+        "process": "标贴印刷",
+        "supplier": "合成标贴",
+        "std_qty": 1,
+        "qty": 1,
+        "std_price": 0.9,
+        "quote_price": 0.95,
+        "std_scrap": 0,
+        "scrap": 0
       }
     ]
   },
@@ -39,8 +184,5 @@
       "version": "2026-12-10",
       "note": "synthetic fixture"
     }
-  ],
-  "user_preferences": [
-    "待阶段 B 由用户输入补充"
   ]
 }
