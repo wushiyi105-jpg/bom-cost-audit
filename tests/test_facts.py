@@ -141,7 +141,8 @@ def test_zero_variance_nodes_are_not_candidates(sample_facts: dict[str, Any]) ->
 
 def test_watch_thresholds_do_not_block(sample_facts: dict[str, Any]) -> None:
     assert _by_id(sample_facts, "PR-02")["flags"] == [spec.KIND_PRICE]
-    assert _by_id(sample_facts, "TM-02")["flags"] == [spec.KIND_TIME]
+    assert _by_id(sample_facts, "TM-02")["flags"] == [spec.KIND_TIME, spec.KIND_RATE]
+    assert _by_id(sample_facts, "TM-02")["blocking"] is False
 
 
 def test_qty_only_item_uses_qty_kind() -> None:
@@ -172,7 +173,9 @@ def test_scrap_boundary_is_blocking() -> None:
 
 def test_rate_variance_item_appears() -> None:
     case = _case()
-    _node(case, "ND-100")["actual_rate"] = 72
+    node = _node(case, "ND-100")
+    node["actual_minutes"] = node["std_minutes"]
+    node["actual_rate"] = 72
     facts = build_facts(case)
     item = next(
         entry
@@ -180,15 +183,28 @@ def test_rate_variance_item_appears() -> None:
         if entry["node_id"] == "ND-100" and entry["kind"] == spec.KIND_RATE
     )
     assert item["blocking"] is True
+    assert facts["counts"]["rate"] == 1
 
 
-def test_margin_below_target_keeps_level_c() -> None:
+def test_margin_gate_decides_between_b_and_c() -> None:
     case = _case()
-    case["facts"]["cost_object"]["quoted_price"] = 400.0
+    for node in case["facts"]["nodes"]:
+        if node["kind"] == "purchased":
+            node["quote_price"] = node["std_price"]
+            node["qty"] = node["std_qty"]
+            node["scrap"] = node["std_scrap"]
+        else:
+            node["actual_minutes"] = node["std_minutes"]
+            node["actual_rate"] = node["std_rate"]
     facts = build_facts(case)
-    assert facts["totals"]["quoted_margin"] > 0.18
+    assert facts["totals"]["variance"] == pytest.approx(0.0, abs=1e-9)
     assert facts["level"] == "B"
     assert facts["verdict"] == "需追查后再定价"
+
+    case["facts"]["cost_object"]["quoted_price"] = 200.0
+    facts = build_facts(case)
+    assert facts["totals"]["quoted_margin"] < 0.18 - 0.05
+    assert facts["level"] == "C"
 
 
 def test_allowed_numbers_cover_key_values(sample_facts: dict[str, Any]) -> None:

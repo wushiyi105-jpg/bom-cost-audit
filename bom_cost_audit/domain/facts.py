@@ -187,9 +187,9 @@ def _roll(
 
 def _flag(kind: str, ratio: float) -> str | None:
     block, watch = spec.FLAG_RULES[kind]
-    if ratio >= block:
+    if ratio >= block - 1e-9:
         return "block"
-    if ratio >= watch:
+    if ratio >= watch - 1e-9:
         return "watch"
     return None
 
@@ -292,7 +292,16 @@ def build_facts(case: dict[str, Any]) -> dict[str, Any]:
     )
     target_margin = _num(policy.get("target_margin", 0.18), "target_margin")
 
-    nodes = _nodes(_pick(facts, "nodes", "facts"))
+    raw_nodes = _pick(facts, "nodes", "facts")
+    if isinstance(raw_nodes, list):
+        raw_roots = [
+            item
+            for item in raw_nodes
+            if isinstance(item, dict) and item.get("parent_id") is None
+        ]
+        if len(raw_roots) == 1 and raw_roots[0].get("kind") != KIND_ASSEMBLY:
+            raise FactsError("root node must be an assembly")
+    nodes = _nodes(raw_nodes)
     by_id = {node["node_id"]: node for node in nodes}
     children: dict[str, list[str]] = {node["node_id"]: [] for node in nodes}
     roots: list[dict[str, Any]] = []
@@ -303,6 +312,10 @@ def build_facts(case: dict[str, Any]) -> dict[str, Any]:
             continue
         if parent not in by_id:
             raise FactsError(f"unknown parent_id on {node['node_id']}: {parent}")
+        if by_id[parent]["kind"] == KIND_PURCHASED:
+            raise FactsError(
+                f"BOM cycle detected: purchased node {parent} owns child {node['node_id']}"
+            )
         children[parent].append(node["node_id"])
     if len(roots) != 1:
         raise FactsError("facts.nodes must contain exactly one root node")
@@ -508,6 +521,7 @@ def build_facts(case: dict[str, Any]) -> dict[str, Any]:
                 "variance": node["variance"],
                 "own_variance": node["own_variance"],
                 "parts": node["parts"],
+                "children": node["children"],
                 "line": _line(node),
             }
             for node in tree

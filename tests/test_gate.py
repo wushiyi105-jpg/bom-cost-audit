@@ -20,7 +20,7 @@ def _long_summary(output: dict[str, Any], facts: dict[str, Any]) -> None:
 
 
 def _drop_finding(output: dict[str, Any], facts: dict[str, Any]) -> None:
-    output["findings"].pop()
+    output["findings"] = output["findings"][:3]
 
 
 def _short_attribution(output: dict[str, Any], facts: dict[str, Any]) -> None:
