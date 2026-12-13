@@ -30,6 +30,12 @@ CREATE TABLE IF NOT EXISTS sheets (
 """
 
 
+def db_path() -> Path:
+    """Resolve the SQLite path from the environment or the build directory."""
+    raw = os.environ.get("BOM_COST_AUDIT_DB") or "build/bom-cost-audit.sqlite3"
+    return Path(raw)
+
+
 def _now() -> str:
     return datetime.now().astimezone().isoformat(timespec="seconds")
 

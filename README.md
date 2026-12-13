@@ -4,10 +4,11 @@
 
 ## 当前阶段
 
-阶段 B：多层 BOM 成本卷积 + 运行时模型取舍 + 20 项门禁已实现。
+阶段 C：只读取证 + tool-or-final 计划 + 20 项门禁 + 多页 UI + BYOK 已实现。
 程序按「物料 × 单价 ×（1+损耗）＋工时 × 费率」逐层卷积出标准成本，与报价/结算数据比对出
 每个节点的差异，并把差异分解为价差、量差、损耗差、工时差、费率差五类；
-运行时模型负责从候选差异节点里挑出需追查的物料工序，并写清依据与动作。
+运行时模型先调用只读工具读取成本树、差异条目、构成、供应商与工序，再挑出需追查的
+物料工序，并写清依据与动作；终稿必须通过 20 项确定性门禁。
 
 ## 核心模型任务
 
@@ -34,13 +35,15 @@ export BOM_COST_AUDIT_MODEL_BASE_URL=http://127.0.0.1:8000/v1
 export BOM_COST_AUDIT_MODEL_API_KEY=synthetic-key
 export BOM_COST_AUDIT_MODEL_NAME=synthetic-model
 bom_cost_audit run --input examples/bom-cost-audit-case.json
+bom_cost_audit agent-run --input examples/bom-cost-audit-case.json
 uvicorn bom_cost_audit.iface.web:app --reload
 ```
 
-- CLI 8 命令：`intake`、`run`、`show`、`export`、`revise`、`confirm`、`history`、`doctor`。
-- Web 11 端点：`/`、`/intake`、`POST /reports`、`GET /reports`、`/reports/{id}`、
-  `/reports/{id}/page`、`/reports/{id}/sheet`、`/reports/{id}/edits`、
-  `/reports/{id}/confirm`、`/sample`、`/healthz`。
+- CLI 10 主命令：`intake`、`run`、`show`、`export`、`revise`、`confirm`、`history`、`doctor`、
+  `agent-run`、`agent-confirm`；另有 `settings show|save|test|clear` 四个子命令。
+- Web 24 个 `@app` 路由：8 个页面路径（首页、工作台、录入、报告、Agent、设置、边界、
+  追溯单详情）+ 报告 JSON/改稿/确认/导出 + Agent 执行/确认 + 设置读写/探活 + `/sample`、
+  `/healthz`，另有 `/static` 静态挂载。
 - 结果落 SQLite（默认 `build/bom-cost-audit.sqlite3`，表 `sheets`），确认后不可改稿。
 
 ## 计算口径
@@ -62,13 +65,14 @@ uvicorn bom_cost_audit.iface.web:app --reload
 
 ```text
 bom_cost_audit/
-  domain/       卷积、差异分解、门禁、渲染、SQLite 与编排
+  domain/       卷积、差异分解、门禁、渲染、SQLite、只读工具、计划与 Agent 编排
   iface/        Typer CLI / FastAPI Web
-  templates/    首页与追溯单页
+  templates/    8 页模板（含 base 与追溯单详情）
+  static/       样式与三个页面脚本
 examples/       合成输入
-scripts/        合成 HTTP 证据脚本
-docs/           商用标准、AI 能力边界、构建状态
-tests/          契约、事实、模型、门禁与流程测试
+scripts/        合成 HTTP 证据与 Agent 证据脚本
+docs/           商用标准、AI 能力边界、构建状态、页面清单、自检
+tests/          契约、事实、模型、门禁、流程与 Agent 测试
 ```
 
 ## 开发边界

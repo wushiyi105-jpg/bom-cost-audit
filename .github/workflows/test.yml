@@ -43,6 +43,12 @@ jobs:
           BOM_COST_AUDIT_SYNTHETIC_EVIDENCE=build/synthetic-http-evidence.json \
             python scripts/synthetic_evidence.py
 
+      - name: Agent evidence
+        run: |
+          mkdir -p build
+          BOM_COST_AUDIT_AGENT_EVIDENCE=build/agent-evidence.json \
+            python scripts/agent_evidence.py
+
       - name: Verify facts
         run: |
           python - <<'PY'
@@ -192,6 +198,27 @@ jobs:
           print("evidence ok", payload["report_id"], payload["sheet_bytes"])
           PY
 
+      - name: Verify agent evidence
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          payload = json.loads(Path("build/agent-evidence.json").read_text("utf-8"))
+          assert payload["gate_passed"] is True
+          assert payload["gate_checks"] == 20
+          assert payload["gate_failed"] == []
+          assert payload["step_count"] == 3
+          assert payload["tools"] == ["bom_overview", "node_detail"]
+          assert payload["tool_calls"] == 2
+          assert payload["findings_count"] == 5
+          assert len(payload["plan_sha256"]) == 64
+          assert len(payload["final_sha256"]) == 64
+          assert len(payload["trace_sha256"]) == 64
+          assert payload["plan_bytes"] > 3000
+          print("agent evidence ok", payload["review_id"], payload["plan_sha256"])
+          PY
+
       - name: Upload JUnit
         if: always()
         uses: actions/upload-artifact@v4
@@ -206,6 +233,14 @@ jobs:
         with:
           name: synthetic-evidence-${{ matrix.python-version }}
           path: build/synthetic-http-evidence.json
+          if-no-files-found: warn
+
+      - name: Upload agent evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: agent-evidence-${{ matrix.python-version }}
+          path: build/agent-evidence.json
           if-no-files-found: warn
 
       - name: Write summary

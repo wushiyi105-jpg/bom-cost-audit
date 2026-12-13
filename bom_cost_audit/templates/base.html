@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ title }} · BOM 核价</title>
+  <link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="/">BOM 核价</a>
+  <nav>
+    <a href="/workbench">工作台</a>
+    <a href="/intake">录入</a>
+    <a href="/reports-page">报告</a>
+    <a href="/agent">Agent</a>
+    <a href="/settings">设置</a>
+    <a href="/about">边界</a>
+  </nav>
+</header>
+<main class="page">{% block body %}{% endblock %}</main>
+<footer class="foot">只读取证 · 确定性卷积 · 合成样例</footer>
+</body>
+</html>

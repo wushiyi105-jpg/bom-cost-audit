@@ -8,7 +8,7 @@ import typer
 from rich.console import Console
 
 from bom_cost_audit import __version__
-from bom_cost_audit.domain import engine
+from bom_cost_audit.domain import agent, ai_settings, engine
 from bom_cost_audit.domain.engine import (
     CaseValidationError,
     ConfirmedVersionError,
@@ -197,3 +197,93 @@ def doctor() -> None:
 
 if __name__ == "__main__":
     app()
+
+settings_app = typer.Typer(help="BYOK 运行时模型设置")
+app.add_typer(settings_app, name="settings")
+
+
+@app.command()
+def agent_run(
+    input_path: Path = typer.Option(
+        ..., "--input", "-i", help=INPUT_HELP, exists=True, dir_okay=False
+    ),
+    db: Path = typer.Option(None, "--db", help=DB_HELP, dir_okay=False),
+) -> None:
+    """Run the tool-or-final agent loop and enforce all gates."""
+    try:
+        case = engine.load_case(input_path)
+        record = agent.run_agent_report(case, store=SheetStore(db))
+    except (CaseValidationError, FactsError, json.JSONDecodeError, OSError) as exc:
+        console.print(f"[red]输入无效：{exc}[/red]")
+        raise typer.Exit(2) from exc
+    except ModelConfigError as exc:
+        console.print(f"[red]模型未配置：{exc}[/red]")
+        raise typer.Exit(3) from exc
+    except GateFailure as exc:
+        console.print(f"[red]门禁未通过：{exc.gate['failed']}[/red]")
+        raise typer.Exit(4) from exc
+    except (ModelTimeout, ModelHTTPError, ModelOutputError) as exc:
+        console.print(f"[red]模型调用失败：{exc}[/red]")
+        raise typer.Exit(5) from exc
+    summary = record["agent_plan"]["summary"]
+    console.print(
+        f"[green]{record['report_id']} 步数 {summary['step_count']} "
+        f"工具 {summary['tools']}[/green]"
+    )
+    console.print(f"plan_sha256={record['plan_sha256']}")
+    console.print(f"final_sha256={record['final_sha256']}")
+
+
+@app.command()
+def agent_confirm(
+    report_id: str = typer.Option(..., "--report-id", "-r", help=REPORT_HELP),
+    db: Path = typer.Option(None, "--db", help=DB_HELP, dir_okay=False),
+) -> None:
+    """Replay tool observations and re-run gates before confirming."""
+    try:
+        record = agent.confirm_agent(report_id, store=SheetStore(db))
+    except ReportNotFound:
+        console.print(f"[red]未知报告：{report_id}[/red]")
+        raise typer.Exit(2) from None
+    except TamperError as exc:
+        console.print(f"[red]确认失败：{exc}[/red]")
+        raise typer.Exit(4) from exc
+    console.print(f"[green]已确认：{record['report_id']}[/green]")
+
+
+@settings_app.command("show")
+def settings_show() -> None:
+    """Show the effective model settings with a masked key."""
+    console.print(json.dumps(ai_settings.settings_view(), ensure_ascii=False, indent=2))
+
+
+@settings_app.command("save")
+def settings_save(
+    base_url: str = typer.Option(..., "--base-url", help="模型接口地址"),
+    model: str = typer.Option(..., "--model", help="模型名"),
+    api_key: str = typer.Option(None, "--api-key", help="API Key，留空表示不修改"),
+) -> None:
+    """Save BYOK settings in the local encrypted SQLite row."""
+    try:
+        result = ai_settings.save_settings(base_url, model, api_key)
+    except ValueError as exc:
+        console.print(f"[red]保存失败：{exc}[/red]")
+        raise typer.Exit(2) from exc
+    console.print(json.dumps(result, ensure_ascii=False, indent=2))
+
+
+@settings_app.command("test")
+def settings_test() -> None:
+    """Send one synthetic probe request using saved settings."""
+    try:
+        result = ai_settings.probe_saved()
+    except ModelConfigError as exc:
+        console.print(f"[red]测试失败：{exc}[/red]")
+        raise typer.Exit(3) from exc
+    console.print(json.dumps(result, ensure_ascii=False, indent=2))
+
+
+@settings_app.command("clear")
+def settings_clear() -> None:
+    """Clear the sealed API key while keeping base URL and model."""
+    console.print(json.dumps(ai_settings.clear_key(), ensure_ascii=False, indent=2))

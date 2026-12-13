@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block body %}
+<h1>工作台</h1>
+<p>先读样例与事实层，再让运行时模型调用只读工具，最后按确定性门禁生成追溯单。</p>
+<div class="grid">
+  <div class="card"><div class="kpi">{{ summary.sheets }}</div><p>追溯单总数</p></div>
+  <div class="card"><div class="kpi">{{ summary.blocking }}</div><p>阻断差异</p></div>
+  <div class="card"><div class="kpi">{{ summary.avg_items }}</div><p>平均候选</p></div>
+</div>
+<div class="card">
+  <strong>本批口径</strong>
+  <p>10 个成本节点（2 装配 / 8 采购）、8 个候选差异、5 类差异构成。阻断 3 条、提醒 5 条。</p>
+  <a href="/intake">录入成本案例</a> · <a href="/agent">运行 Agent</a> · <a href="/reports-page">查看报告</a>
+</div>
+{% endblock %}

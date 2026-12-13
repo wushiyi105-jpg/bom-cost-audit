@@ -33,6 +33,7 @@ class ModelState:
         self.status = 200
         self.body = '{"choices": [{"message": {"content": "{}"}}]}'
         self.delay = 0.0
+        self.queue: list[str] = []
         self.requests: list[dict[str, Any]] = []
         self.base_url = ""
 
@@ -48,7 +49,13 @@ def model_state() -> Iterator[ModelState]:
             state.requests.append(json.loads(raw))
             if state.delay:
                 time.sleep(state.delay)
-            payload = state.body.encode("utf-8")
+            if state.queue:
+                content = state.queue.pop(0)
+                payload = json.dumps(
+                    {"choices": [{"message": {"content": content}}]}, ensure_ascii=False
+                ).encode("utf-8")
+            else:
+                payload = state.body.encode("utf-8")
             self.send_response(state.status)
             self.send_header("Content-Type", "application/json")
             self.send_header("Content-Length", str(len(payload)))
