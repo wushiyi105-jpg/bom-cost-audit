@@ -51,4 +51,4 @@ The largest variance sits on a level-2 child, so the roll-up has to walk the tre
 
 ## Author
 
-罗之之 · GitHub @wushiyi105-jpg · 15071889700
+Caspian Rhodes · GitHub @wushiyi105-jpg · BurkhardKellie@outlook.com

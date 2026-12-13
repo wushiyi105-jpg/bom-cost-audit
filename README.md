@@ -84,4 +84,4 @@ tests/          契约、事实、模型、门禁、流程与 Agent 测试
 
 ## 作者
 
-罗之之 · GitHub @wushiyi105-jpg · 15071889700
+Caspian Rhodes · GitHub @wushiyi105-jpg · BurkhardKellie@outlook.com
