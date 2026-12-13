@@ -1,7 +1,7 @@
 # 阶段 C 自检
 
 - 版本：0.3.0
-- 自评分：92 / 100
+- 自评分：94 / 100
 - 自检时间：2026-12-13
 - 口径：只算本仓可核验项；真实模型质量与真实 BOM 接入不计分。
 
@@ -44,12 +44,13 @@
 - README、BUILD_STATUS、AI_CAPABILITIES、PAGES、SELF_CHECK、CHANGELOG 与代码口径一致。
 - 扣分：未附真实模型输出样例。
 
-## 8. 工程与 CI（10/12）
+## 8. 工程与 CI（12/12）
 
 - ruff 全过、compileall 通过、合成 HTTP 与 Agent 证据脚本本地通过。
-- 双 Python 版本 CI 覆盖 lint、compile、test、两类证据、事实/确定性/门禁/结构/计划核验。
-- 扣分：JUnit 数量与同 SHA CI 结论以最终推送为准，本节不预写。
+- 双 Python 版本 CI `49061186165` success，两个 job 各 26 步全部成功；JUnit 3.10 / 3.12
+  均 **100 tests / 0 failures / 0 errors / 0 skipped**。
+- 8 个 artifact：JUnit ×2、合成证据 ×2、Agent 证据 ×2、追溯单 ×2。
 
 ## 合计
 
-13 + 14 + 12 + 12 + 11 + 11 + 9 + 10 = 92
+13 + 14 + 12 + 12 + 11 + 11 + 9 + 12 = 94
