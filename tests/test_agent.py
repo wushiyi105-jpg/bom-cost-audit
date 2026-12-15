@@ -167,6 +167,15 @@ def test_agent_endpoint_maps_plan_error(model_env, model_state, sample_case: dic
 
 def test_settings_api_masks_key(model_env, tmp_path, monkeypatch) -> None:
     monkeypatch.setenv("BOM_COST_AUDIT_DB", str(tmp_path / "settings.sqlite3"))
+    for key in (
+        "LLM_BASE_URL",
+        "LLM_MODEL",
+        "LLM_API_KEY",
+        "BOM_COST_AUDIT_MODEL_BASE_URL",
+        "BOM_COST_AUDIT_MODEL_NAME",
+        "BOM_COST_AUDIT_MODEL_API_KEY",
+    ):
+        monkeypatch.delenv(key, raising=False)
     saved = client.post(
         "/settings/api",
         json={

@@ -144,6 +144,9 @@ def revise(
     except ConfirmedVersionError as exc:
         console.print(f"[red]已确认版本不可修改：{exc}[/red]")
         raise typer.Exit(4) from exc
+    except TamperError as exc:
+        console.print(f"[red]记录校验失败：{exc}[/red]")
+        raise typer.Exit(4) from exc
     except EditsRejected as exc:
         console.print(f"[red]补丁未通过门禁：{exc}[/red]")
         raise typer.Exit(4) from exc

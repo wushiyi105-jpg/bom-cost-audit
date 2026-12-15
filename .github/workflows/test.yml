@@ -35,7 +35,64 @@ jobs:
         run: python -m compileall -q bom_cost_audit tests scripts
 
       - name: Test
+        env:
+          BOM_COST_AUDIT_TEST_EVIDENCE: evidence/test-evidence
         run: pytest -q --junitxml=junit.xml
+
+      - name: Verify test evidence
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          root = Path("evidence/test-evidence")
+          required = [
+              "case.json", "base-a-review.json", "base-b-review.json",
+              "base-a-review.md", "base-b-review.md",
+              "base-confirm.json", "base-confirm.md",
+              "agent-http-exchanges.json", "agent-plan.json",
+              "agent-review.json", "agent-review.md",
+              "edit-before.json", "edit-after.json", "edit-log.json",
+              "edit-review.json", "confirm-review.json", "confirm-review.md",
+              "failure-recovery.json", "live-byok.json",
+          ]
+          for name in required:
+              assert (root / name).is_file(), name
+          manifest = json.loads((root / "manifest.json").read_text(encoding="utf-8"))
+          assert len(manifest["files"]) == len(required)
+          for item in manifest["files"]:
+              data = (root / item["path"]).read_bytes()
+              assert len(data) == item["bytes"], item["path"]
+              import hashlib
+              assert hashlib.sha256(data).hexdigest() == item["sha256"], item["path"]
+          verification = json.loads(
+              (root / "manifest-verification.json").read_text(encoding="utf-8")
+          )
+          assert verification["all_ok"] is True
+          assert verification["mismatches"] == []
+          confirm = json.loads((root / "confirm-review.json").read_text(encoding="utf-8"))
+          assert confirm["status"] == "confirmed"
+          base_confirm = json.loads((root / "base-confirm.json").read_text(encoding="utf-8"))
+          assert base_confirm["status"] == "confirmed"
+          assert base_confirm["stage"] == "base"
+          assert confirm["stage"] == "agent"
+          assert confirm["case"]["case_id"] == "bom-cost-audit-synthetic-001"
+          assert confirm["edit_log"]
+          assert confirm["digests"]["input_sha256"] == confirm["input_sha256"]
+          live = json.loads((root / "live-byok.json").read_text(encoding="utf-8"))
+          assert all(live.values()), live
+          tamper = json.loads((root / "tamper.json").read_text(encoding="utf-8"))
+          assert tamper["detected"] is True and tamper["mismatches"] == 1
+          print("test evidence ok", len(required), "files")
+          PY
+
+      - name: Upload test evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-evidence-${{ matrix.python-version }}
+          path: evidence/test-evidence
+          if-no-files-found: warn
 
       - name: Synthetic evidence
         run: |

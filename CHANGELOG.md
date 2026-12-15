@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.1 - 2026-12-15
+
+- BCA-R1：持久化完整 case、草稿、原稿、模型稿、计划、gate 与摘要；Web/CLI/Agent 所有确认入口共用同一验真函数。
+- 确认时从 case 重建 facts、输入 SHA 和 Markdown，复核计数、来源、阶段、完整计划、唯一末步 final、编辑前后与摘要日志；补 confirmed 幂等路径。
+- 合法人工编辑保留计划与原始模型稿，记录具体 before/after 及前后 SHA，并可按编辑日志重放终稿。
+- BCA-R2：模型配置逐字段解析，外部非空环境优先、否则用 SQLite；base/Agent/Web/CLI/probe 共用有效配置，不再向全局环境注入 Key。
+- BCA-R3：证据索引补完整 case、实际 confirmed JSON/Markdown、编辑日志、计划 trace 与业务配置观察；manifest 按实际文件 read_bytes 复算。
+
 ## 0.3.0 - 2026-12-13
 
 - 阶段 C：7 个只读证据工具（总览、节点、条目、构成、供应商、工序、来源）。
