@@ -72,4 +72,4 @@ def test_web_intake_rejects_empty_sources() -> None:
 def test_package_exposes_version() -> None:
     from bom_cost_audit import __version__
 
-    assert __version__ == "0.3.2"
+    assert __version__ == "0.3.3"

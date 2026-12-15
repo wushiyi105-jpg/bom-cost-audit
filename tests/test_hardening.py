@@ -210,3 +210,14 @@ def test_confirmed_payload_is_complete(model_env, sample_case, tmp_path):
     assert payload["original_output"] == payload["model_output"]
     assert payload["digests"]["input_sha256"] == payload["input_sha256"]
     assert payload["markdown"].startswith("# BOM差异追溯单")
+
+
+def test_confirm_is_idempotent(model_env, sample_case, tmp_path):
+    store = SheetStore(tmp_path / "idempotent.sqlite3")
+    record, _ = run_report(sample_case, store=store)
+    first = confirm_report(record["report_id"], store)
+    second = confirm_report(record["report_id"], store)
+    assert first["status"] == "confirmed"
+    assert second["status"] == "confirmed"
+    assert second["digests"] == first["digests"]
+    assert second["report_id"] == first["report_id"]
