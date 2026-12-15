@@ -174,6 +174,7 @@ def test_settings_api_masks_key(model_env, tmp_path, monkeypatch) -> None:
         "BOM_COST_AUDIT_MODEL_BASE_URL",
         "BOM_COST_AUDIT_MODEL_NAME",
         "BOM_COST_AUDIT_MODEL_API_KEY",
+        "BOM_COST_AUDIT_MODEL_TIMEOUT",
     ):
         monkeypatch.delenv(key, raising=False)
     saved = client.post(
