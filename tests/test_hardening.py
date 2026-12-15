@@ -213,8 +213,8 @@ def test_confirmed_payload_is_complete(model_env, sample_case, tmp_path):
 
 
 def test_confirm_is_idempotent(model_env, sample_case, tmp_path):
-    store = SheetStore(tmp_path / "idempotent.sqlite3")
-    record, _ = run_report(sample_case, store=store)
+    record = _base_record(model_env, sample_case, tmp_path)
+    store = SheetStore(tmp_path / "base.sqlite3")
     first = confirm_report(record["report_id"], store)
     second = confirm_report(record["report_id"], store)
     assert first["status"] == "confirmed"
